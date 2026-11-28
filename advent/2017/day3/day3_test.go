@@ -2,8 +2,6 @@ package day3
 
 import (
 	"testing"
-
-	"github.com/sirgwain/advent-of-code/advent"
 )
 
 func TestDay_Run(t *testing.T) {
@@ -22,7 +20,6 @@ func TestDay_Run(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			advent.Viz.Enabled = true
 			var d Day
 			gots1, gots2, _ := d.Run([]byte(tt.input))
 			if gots1 != tt.wants1 {

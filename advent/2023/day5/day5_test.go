@@ -3,8 +3,6 @@ package day5
 import (
 	"fmt"
 	"testing"
-
-	"github.com/sirgwain/advent-of-code/advent"
 )
 
 func Test_mapSeedRangeToRange(t *testing.T) {
@@ -176,7 +174,6 @@ func Test_processSeedRange(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			advent.Viz.Enabled = true
 			fmt.Println(seedRangeStyle.Render(seedRangeString(tt.s.src, tt.s.size)))
 
 			got, gotOk := processSeedRange(tt.s, tt.ranges)
