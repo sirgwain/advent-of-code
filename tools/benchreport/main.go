@@ -93,14 +93,14 @@ func merge(rows map[dayID]row, pure, asm *benchFile, threshold float64, asmDay f
 	for d := range days {
 		r := rows[d]
 		if s := pure.samples[d]; s != nil {
-			r.purego = pick(r.purego, median(s.ns), threshold)
+			r.purego = pick(r.purego, median(s.ns), threshold, parseNs, formatNs)
 		}
 
 		hasAsm := asmDay(d)
 		if !hasAsm {
 			r.asm = ""
 		} else if s := asm.samples[d]; s != nil {
-			r.asm = pick(r.asm, median(s.ns), threshold)
+			r.asm = pick(r.asm, median(s.ns), threshold, parseNs, formatNs)
 		}
 
 		// allocs for what the default build actually runs
@@ -112,19 +112,25 @@ func merge(rows map[dayID]row, pure, asm *benchFile, threshold float64, asmDay f
 			// allocs are whole numbers; an even -count can put the median between two
 			r.allocs = strconv.Itoa(int(math.Round(median(src.allocs))))
 		}
+		// unlike allocs, bytes can drift between runs (map/slice growth), so
+		// they get the same threshold as times
+		if src != nil && len(src.bytes) > 0 {
+			r.bytes = pick(r.bytes, median(src.bytes), threshold, parseBytes, formatBytes)
+		}
 		rows[d] = r
 	}
 }
 
 // pick keeps the old cell unless the new value moved by more than threshold.
-func pick(old string, newNs, threshold float64) string {
-	if math.IsNaN(newNs) {
+// parse and format convert between cell text and the value (ns or bytes).
+func pick(old string, v, threshold float64, parse func(string) (float64, bool), format func(float64) string) string {
+	if math.IsNaN(v) {
 		return old
 	}
-	if oldNs, ok := parseNs(old); ok && oldNs > 0 && math.Abs(newNs-oldNs)/oldNs <= threshold {
+	if o, ok := parse(old); ok && o > 0 && math.Abs(v-o)/o <= threshold {
 		return old
 	}
-	return formatNs(newNs)
+	return format(v)
 }
 
 // hasAsm reports whether the day's package has hand-written assembly for
@@ -170,6 +176,7 @@ func parseDay(s string) (dayID, bool) {
 type sample struct {
 	ns     []float64 // time per op in nanoseconds
 	allocs []float64 // allocs per op
+	bytes  []float64 // bytes allocated per op
 }
 
 // benchFile is one parsed `go test -bench` output file.
@@ -224,6 +231,9 @@ func parseBench(path string) (*benchFile, error) {
 			if a, ok := rec.Value("allocs/op"); ok {
 				s.allocs = append(s.allocs, a)
 			}
+			if b, ok := rec.Value("B/op"); ok {
+				s.bytes = append(s.bytes, b)
+			}
 		}
 	}
 	return bf, r.Err()
@@ -262,6 +272,7 @@ const (
 	colAsm
 	colSpeedup
 	colAllocs
+	colBytes
 	numCols
 )
 
@@ -272,16 +283,19 @@ var header = [numCols]string{
 	colAsm:     "asm",
 	colSpeedup: "speedup",
 	colAllocs:  "allocs",
+	colBytes:   "bytes",
 }
 
 // row holds a report row's cells as rendered text, not numbers, so a value
 // kept by pick is written back byte for byte and doesn't show up in the diff.
 // speedup isn't stored; render derives it from purego and asm.
 type row struct {
-	purego, asm, allocs string
+	purego, asm, allocs, bytes string
 }
 
-// readReport loads rows from an existing report's table, if any.
+// readReport loads rows from an existing report's table, if any. Cells are
+// matched to columns by the table's header row, so a report written before a
+// column was added still loads (the new column is just blank).
 func readReport(path string) (map[dayID]row, error) {
 	rows := map[dayID]row{}
 	data, err := os.ReadFile(path)
@@ -291,29 +305,56 @@ func readReport(path string) (map[dayID]row, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	// cols[i] is the column of the table's i'th cell, or -1 if unknown.
+	var cols []int
 	for line := range strings.Lines(string(data)) {
 		line = strings.TrimSpace(line)
 		if !strings.HasPrefix(line, "|") {
 			continue
 		}
 		cells := strings.Split(strings.Trim(line, "|"), "|")
-		if len(cells) != numCols {
-			continue
-		}
 		for i := range cells {
 			cells[i] = strings.TrimSpace(cells[i])
 		}
-		d, ok := parseDay(cells[colDay])
+		d, ok := parseDay(cells[0])
 		if !ok {
-			continue // header / separator
+			if cells[0] == header[colDay] {
+				cols = headerCols(cells)
+			}
+			continue // separator or other non-day row
 		}
-		rows[d] = row{
-			purego: cells[colPurego],
-			asm:    cells[colAsm],
-			allocs: cells[colAllocs],
+		if cols == nil {
+			continue // no header seen, can't tell what the cells mean
 		}
+		var r row
+		for i, c := range cells {
+			if i >= len(cols) {
+				break
+			}
+			switch cols[i] {
+			case colPurego:
+				r.purego = c
+			case colAsm:
+				r.asm = c
+			case colAllocs:
+				r.allocs = c
+			case colBytes:
+				r.bytes = c
+			}
+		}
+		rows[d] = r
 	}
 	return rows, nil
+}
+
+// headerCols maps each header cell to its column, -1 for names it doesn't know.
+func headerCols(cells []string) []int {
+	cols := make([]int, len(cells))
+	for i, c := range cells {
+		cols[i] = slices.Index(header[:], c)
+	}
+	return cols
 }
 
 // render writes the whole report: a short header describing the machine and
@@ -345,6 +386,7 @@ func render(rows map[dayID]row, asm, pure *benchFile, goarch string, threshold f
 			colAsm:     r.asm,
 			colSpeedup: speedup,
 			colAllocs:  r.allocs,
+			colBytes:   r.bytes,
 		})
 	}
 
@@ -404,6 +446,36 @@ func roundSig(v float64, n int) float64 {
 // formatNs renders a duration in ns with 2 significant figures: 720ns, 5.3µs, 120µs, 1.5s.
 func formatNs(ns float64) string {
 	return time.Duration(roundSig(ns, 2)).String()
+}
+
+// byteUnits are the suffixes formatBytes uses, smallest first.
+var byteUnits = []string{"B", "KiB", "MiB", "GiB"}
+
+// formatBytes renders a byte count with 2 significant figures: 0B, 480B, 12KiB, 3.4MiB.
+func formatBytes(b float64) string {
+	i := 0
+	for i < len(byteUnits)-1 && b >= 1024 {
+		b /= 1024
+		i++
+	}
+	return strconv.FormatFloat(roundSig(b, 2), 'f', -1, 64) + byteUnits[i]
+}
+
+// parseBytes is the inverse of formatBytes. ok is false for blank/unknown cells.
+func parseBytes(s string) (float64, bool) {
+	s = strings.TrimSpace(s)
+	for i := len(byteUnits) - 1; i >= 0; i-- {
+		num, found := strings.CutSuffix(s, byteUnits[i])
+		if !found {
+			continue
+		}
+		v, err := strconv.ParseFloat(num, 64)
+		if err != nil {
+			return 0, false
+		}
+		return v * math.Pow(1024, float64(i)), true
+	}
+	return 0, false
 }
 
 // parseNs is the inverse of formatNs. ok is false for blank/unknown cells.
