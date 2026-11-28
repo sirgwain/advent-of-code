@@ -18,7 +18,7 @@ func (d *Day) Run(input []byte) (int, int, error) {
 	sign := 1
 	i := 0
 	var nums [1000]int
-	freqs := make(map[int]struct{})
+	freqs := make(map[int]struct{}, 150_000)
 	freqs[0] = struct{}{}
 	curNum := 0
 	for i < len(input) {
