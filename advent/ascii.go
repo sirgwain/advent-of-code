@@ -4,6 +4,13 @@ func IsDigit(b byte) bool {
 	return b >= '0' && b <= '9'
 }
 
+// IsLetter returns true if this is an ascii letter
+// In ASCII, uppercase and lowercase letters differ only by bit 0x20 ('A' = 0x41, 'a' = 0x61)
+// this sets the 0x20 bit to ensure lowercase, then does a simple -'a' conversion and value check
+func IsLetter(c byte) bool {
+	return (c|0x20)-'a' < 26
+}
+
 func ToDigit(c byte) int {
 	return int(c - byte('0'))
 }

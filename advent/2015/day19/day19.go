@@ -11,110 +11,131 @@ import (
 type Day struct {
 }
 
-type mapping struct {
-	source []byte
-	dest   []byte
-}
+type tokenIndex = int8
+type tokenKey = uint16
 
 func (d *Day) Run(input []byte) (int, int, error) {
 	var s1, s2 int
 
-	mappingBytes, medicineMolecule, _ := bytes.Cut(bytes.TrimSpace(input), []byte("\n\n"))
+	rulesBytes, medicineMolecule, _ := bytes.Cut(bytes.TrimSpace(input), []byte("\n\n"))
+
+	// a list of all tokens like
+	// 0 = e
+	// 1 = Al
+	// 2 = Ar
+	var tokens [32]tokenKey
+	tokenCount := int8(0)
+
+	type token struct {
+		index tokenIndex
+		key   tokenKey
+	}
+
+	type rule struct {
+		token        tokenIndex   // index of this token
+		key          tokenKey     // packed token key
+		replacements []tokenIndex // indices of the tokens to replace this with
+	}
+
+	var lookup [1024]tokenIndex // lookup table of token keys to token indicies
+	for i := range lookup {
+		lookup[i] = -1
+	}
 
 	// formats are an uppercase followed by lowercase, or a single uppercase/lowercase letter
 	// Al => ThF
 	// B => BCa
 	// e => HF
-
-	// lookup table based on the packed letter key, contains the index to the replacments
-	var lookup [1024][]byte
-	var replacements [64][]byte
-
-	i := byte(0)
-	for line := range bytes.Lines(mappingBytes) {
+	ruleCount := byte(0)
+	var rules [64]rule
+	maxReplacements := 0
+	for line := range bytes.Lines(rulesBytes) {
 		line = bytes.TrimSpace(line)
-		var replacement []byte
-		upper := line[0]
-		lower := line[1]
-		if lower == ' ' {
-			if advent.Uppercase(upper) {
-				// first letter is uppercase
-				lower = 0
-				replacement = line[len("B => "):]
-			} else {
-				// first letter is uppercase
-				lower = upper
-				upper = 0
-				replacement = line[len("A => "):]
+
+		lineTokens := tokenize(line)
+
+		// for each of these tokens, store it in the tokens list by index
+		for _, t := range lineTokens {
+			tokenIndex := lookup[t]
+			if tokenIndex == -1 {
+				lookup[t] = tokenCount
+				tokenIndex = tokenCount
+				tokens[tokenIndex] = t
+				tokenCount++
 			}
-		} else {
-			// 2 letters 'Ab => '
-			replacement = line[len("Ab => "):]
 		}
-		key := packLetters(upper, lower)
-		lookup[key] = append(lookup[key], i)
-		replacements[i] = replacement
-		i++
+
+		// create a new rule
+		r := rule{
+			token: lookup[lineTokens[0]], // the first line token is the key
+			key:   lineTokens[0],
+		}
+		for _, t := range lineTokens[1:] {
+			r.replacements = append(r.replacements, lookup[t])
+		}
+
+		// record maxReplacements so later permutations can create a new target big enough for a large replacement
+		maxReplacements = max(maxReplacements, len(lineTokens[1:]))
+
+		rules[ruleCount] = r
+		ruleCount++
 	}
 
 	medicineMolecule = bytes.TrimSpace(medicineMolecule)
+	targetKeys := tokenize(bytes.TrimSpace(medicineMolecule))
+	var target []tokenIndex
+
+	// record all the tokens from the target
+	for _, t := range targetKeys {
+		tokenIndex := lookup[t]
+		if tokenIndex == -1 {
+			lookup[t] = tokenCount
+			tokenIndex = tokenCount
+			tokens[tokenIndex] = t
+			tokenCount++
+		}
+		target = append(target, tokenIndex)
+	}
 
 	// part 1, generate permutations
 	perms := make(map[string]bool)
+	targetReplaced := make([]tokenIndex, len(target), len(target)+maxReplacements)
 
-	for i := 0; i < len(medicineMolecule); i++ {
-		cur := medicineMolecule[i]
-		var next byte
-		if i != len(medicineMolecule)-1 {
-			next = medicineMolecule[i+1]
-		}
-
-		// we check either A, a, or Aa
-		var keys [2]uint16
-		if advent.Uppercase(cur) {
-			keys[0] = packLetters(cur, 0)
-			if advent.Lowercase(next) {
-				keys[1] = packLetters(cur, next)
-			}
-		} else {
-			// cur is lowercase
-			keys[1] = packLetters(0, cur)
-		}
-
-		for _, key := range keys {
-			if key == 0 {
+	for i, ti := range target {
+		for j := range ruleCount {
+			rule := rules[j]
+			if rule.token != ti {
 				continue
 			}
 
-			for _, repIndex := range lookup[key] {
-				size := 1
-				if key&0b11111_00000 > 0 && key&0b00000_11111 > 0 {
-					size = 2
-				}
-				out := replace(medicineMolecule, i, size, replacements[repIndex])
-				perms[out] = true
-			}
+			copy(targetReplaced, target)
+			targetReplaced = append(targetReplaced[:i], rule.replacements...)
+			targetReplaced = append(targetReplaced, target[i+1:]...)
+			perms[fmt.Sprintf("%v", targetReplaced)] = true
 		}
 	}
 
 	s1 = len(perms)
-
-	// part 2, build a molecule
-	// works on test input, takes too long on real input...
-	// s2 = buildMolecule(string(medicineMolecule), lookup, replacements)
+	s2 = part2(medicineMolecule)
 
 	if advent.Viz.Enabled {
-		for key, repIndexes := range lookup {
-			if key == 0 {
-				continue
+		fmt.Printf("Summary: \ntokens: %d\n\n", tokenCount)
+		for i := range tokenCount {
+			fmt.Printf("%d = %s\n", i, unpackLetters(tokens[i]))
+		}
+
+		fmt.Println("rules:")
+		for i := range ruleCount {
+			fmt.Printf("%s => ", unpackLetters(uint16(rules[i].key)))
+			for _, rep := range rules[i].replacements {
+				fmt.Printf("%s", unpackLetters(tokens[rep]))
 			}
-			for _, i := range repIndexes {
-				fmt.Printf("%s => %s\n", unpackLetters(uint16(key)), replacements[i])
-			}
+			fmt.Println()
 		}
 
 		fmt.Println("string")
 		fmt.Println(string(medicineMolecule))
+		fmt.Printf("%v\n", target)
 
 		fmt.Println("permutations")
 		for k := range perms {
@@ -125,69 +146,60 @@ func (d *Day) Run(input []byte) (int, int, error) {
 	return s1, s2, nil
 }
 
-// buildMolecule finds the minimum steps to build a target molecule
-// do a BFS to find the molecule
-func buildMolecule(target string, lookup [1024][]byte, replacements [64][]byte) int {
-	// build from the starter molecule e to the target
+// well dang, this is apparently just a "look at the input" day
+// and I couldn't wrap my head around a cyk solution
+// https://www.reddit.com/r/adventofcode/comments/3xflz8/comment/cy4etju/
+func part2(molecule []byte) int {
+	tokens := 0
 
-	type state struct {
-		node string
-		dist int
+	for _, c := range molecule {
+		if c >= 'A' && c <= 'Z' {
+			tokens++
+		}
 	}
 
-	queue := []state{{node: "e", dist: 0}}
+	return tokens -
+		bytes.Count(molecule, []byte("Rn")) -
+		bytes.Count(molecule, []byte("Ar")) -
+		2*bytes.Count(molecule, []byte("Y")) - 1
+}
 
-	for head := 0; head < len(queue); head++ {
-		curNode := queue[head]
-
-		if advent.Viz.Enabled {
-			fmt.Printf("%s dist: %d\n", curNode.node, curNode.dist)
+// encode encodes a set of input bytes with these rules
+// Ab => packed 10 bit uint16 with upper and lowercase letter
+// A => packed 10 bit uint16 with uppercase letter
+// a => packed 10 bit uint16 with lowercase letter
+//
+// an uppercase followed by an uppercase starts a new token
+func tokenize(input []byte) []uint16 {
+	var encoded []uint16
+	for i := 0; i < len(input); i++ {
+		if !advent.IsLetter(input[i]) {
+			continue
+		}
+		cur := input[i]
+		if advent.Lowercase(cur) {
+			// single lowercase key
+			encoded = append(encoded, packLetters(0, cur))
+			continue
 		}
 
-		if curNode.node == target {
-			return curNode.dist
+		// check for Aa or AB
+		var next byte
+		if i != len(input)-1 && advent.IsLetter(input[i+1]) {
+			next = input[i+1]
 		}
 
-		// replace in the node
-		molecule := []byte(curNode.node)
-		for i := 0; i < len(molecule); i++ {
-			cur := molecule[i]
-			var next byte
-			if i != len(molecule)-1 {
-				next = molecule[i+1]
-			}
-
-			// we check either A, a, or Aa
-			var keys [2]uint16
-			if advent.Uppercase(cur) {
-				keys[0] = packLetters(cur, 0)
-				if advent.Lowercase(next) {
-					keys[1] = packLetters(cur, next)
-				}
-			} else {
-				// cur is lowercase
-				keys[1] = packLetters(0, cur)
-			}
-
-			for _, key := range keys {
-				if key == 0 {
-					continue
-				}
-
-				for _, repIndex := range lookup[key] {
-					size := 1
-					if key&0b11111_00000 > 0 && key&0b00000_11111 > 0 {
-						size = 2
-					}
-					out := replace(molecule, i, size, replacements[repIndex])
-					queue = append(queue, state{node: out, dist: curNode.dist + 1})
-				}
-			}
+		if advent.Uppercase(next) {
+			// next is uppercase, encode just the current
+			encoded = append(encoded, packLetters(cur, 0))
+			continue
 		}
 
+		// Ab style encoding
+		encoded = append(encoded, packLetters(cur, next))
+		i++ // skip next
 	}
-
-	return -1
+	return encoded
 }
 
 // replace replaces bytes at an index with a replacement and a size of the source
