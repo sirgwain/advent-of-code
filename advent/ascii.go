@@ -54,3 +54,15 @@ func Incr(d []byte) []byte {
 func PackLetters(a, b byte) uint16 {
 	return uint16((a-'a'))<<5 | uint16(b-'a')
 }
+
+// Uppercase returns true if a is an uppercase letter
+// this assumes it's already been confirmed to be a letter
+func Uppercase(a byte) bool {
+	return a < 'a'
+}
+
+// Lowercase returns true if a is an uppercase letter
+// this assumes it's already been confirmed to be a letter
+func Lowercase(a byte) bool {
+	return a >= 'a'
+}
