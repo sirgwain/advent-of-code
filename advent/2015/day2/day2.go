@@ -2,9 +2,8 @@ package day2
 
 import (
 	"bytes"
-	"fmt"
-	"strconv"
-	"strings"
+
+	"github.com/sirgwain/advent-of-code/advent"
 )
 
 type Day struct {
@@ -13,22 +12,12 @@ type Day struct {
 func (d *Day) Run(input []byte) (int, int, error) {
 	var s1, s2 int
 
-	for line := range strings.SplitSeq(string(bytes.TrimSpace(input)), "\n") {
+	for line := range bytes.Lines(bytes.TrimSpace(input)) {
 		// input is like
 		// 2x3x4
-		dims := strings.Split(line, "x")
-		l, err := strconv.Atoi(dims[0])
-		if err != nil {
-			return 0, 0, fmt.Errorf("invalid input: %s %v", line, err)
-		}
-		w, err := strconv.Atoi(dims[1])
-		if err != nil {
-			return 0, 0, fmt.Errorf("invalid input: %s %v", line, err)
-		}
-		h, err := strconv.Atoi(dims[2])
-		if err != nil {
-			return 0, 0, fmt.Errorf("invalid input: %s %v", line, err)
-		}
+		l, size1 := advent.Atoi(line)
+		w, size2 := advent.Atoi(line[size1+1:])
+		h, _ := advent.Atoi(line[size1+size2+2:])
 
 		s1 += wrappingPaperSqFt(l, w, h)
 		s2 += ribbonLength(l, w, h)
