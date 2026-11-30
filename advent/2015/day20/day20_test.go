@@ -10,7 +10,7 @@ func TestDay_Run(t *testing.T) {
 		wants1 int
 		wants2 int
 	}{
-		{name: "100", wants1: 6, wants2: 132},
+		{name: "100", wants1: 6, wants2: 6},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
