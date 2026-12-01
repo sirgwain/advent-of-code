@@ -15,7 +15,7 @@ func Test_isNice1(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := isNice1(tt.name); got != tt.want {
+			if got := isNice1([]byte(tt.name)); got != tt.want {
 				t.Errorf("isNice1() = %v, want %v", got, tt.want)
 			}
 		})
@@ -37,7 +37,7 @@ func Test_isNice2(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := isNice2(tt.name); got != tt.want {
+			if got := isNice2([]byte(tt.name)); got != tt.want {
 				t.Errorf("isNice2() = %v, want %v", got, tt.want)
 			}
 		})

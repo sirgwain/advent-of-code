@@ -18,6 +18,7 @@ import (
 	y2015d2 "github.com/sirgwain/advent-of-code/advent/2015/day2"
 	y2015d20 "github.com/sirgwain/advent-of-code/advent/2015/day20"
 	y2015d21 "github.com/sirgwain/advent-of-code/advent/2015/day21"
+	y2015d23 "github.com/sirgwain/advent-of-code/advent/2015/day23"
 	y2015d3 "github.com/sirgwain/advent-of-code/advent/2015/day3"
 	y2015d4 "github.com/sirgwain/advent-of-code/advent/2015/day4"
 	y2015d5 "github.com/sirgwain/advent-of-code/advent/2015/day5"
@@ -53,6 +54,8 @@ import (
 	y2024d2 "github.com/sirgwain/advent-of-code/advent/2024/day2"
 	y2024d3 "github.com/sirgwain/advent-of-code/advent/2024/day3"
 	y2024d4 "github.com/sirgwain/advent-of-code/advent/2024/day4"
+	y2024d5 "github.com/sirgwain/advent-of-code/advent/2024/day5"
+	y2024d6 "github.com/sirgwain/advent-of-code/advent/2024/day6"
 	y2025d1 "github.com/sirgwain/advent-of-code/advent/2025/day1"
 	"strconv"
 )
@@ -173,6 +176,9 @@ func getRunner(year, day int) (dayRunner, error) {
 		case 21:
 			impl := &y2015d21.Day{}
 			r = impl
+		case 23:
+			impl := &y2015d23.Day{}
+			r = impl
 		}
 	case 2016:
 		switch day {
@@ -278,6 +284,12 @@ func getRunner(year, day int) (dayRunner, error) {
 		case 4:
 			impl := &y2024d4.Day{}
 			r = impl
+		case 5:
+			impl := &y2024d5.Day{}
+			r = impl
+		case 6:
+			impl := &y2024d6.Day{}
+			r = impl
 		}
 	case 2025:
 		switch day {
@@ -294,7 +306,7 @@ func getRunner(year, day int) (dayRunner, error) {
 }
 
 func getAllRunners() []dayRunner {
-	runners := make([]dayRunner, 0, 50)
+	runners := make([]dayRunner, 0, 53)
 	{
 		impl := &y2015d1.Day{}
 		var r runner
@@ -462,6 +474,14 @@ func getAllRunners() []dayRunner {
 		var rx runnerX
 		r = impl
 		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2015, day: 21})
+	}
+	{
+		impl := &y2015d23.Day{}
+		var r runner
+		var rs runnerS
+		var rx runnerX
+		r = impl
+		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2015, day: 23})
 	}
 	{
 		impl := &y2016d1.Day{}
@@ -686,6 +706,22 @@ func getAllRunners() []dayRunner {
 		var rx runnerX
 		r = impl
 		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2024, day: 4})
+	}
+	{
+		impl := &y2024d5.Day{}
+		var r runner
+		var rs runnerS
+		var rx runnerX
+		r = impl
+		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2024, day: 5})
+	}
+	{
+		impl := &y2024d6.Day{}
+		var r runner
+		var rs runnerS
+		var rx runnerX
+		r = impl
+		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2024, day: 6})
 	}
 	{
 		impl := &y2025d1.Day{}

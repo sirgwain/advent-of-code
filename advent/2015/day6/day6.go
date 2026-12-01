@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"regexp"
-	"strings"
 
 	"github.com/sirgwain/advent-of-code/advent"
 )
@@ -30,7 +29,7 @@ func (d *Day) Run(input []byte) (int, int, error) {
 	var s1, s2 int
 	board1 := advent.MakeBoard[bool](1000, 1000)
 	board2 := advent.MakeBoard[int](1000, 1000)
-	for line := range strings.SplitSeq(string(bytes.TrimSpace(input)), "\n") {
+	for line := range bytes.Lines(bytes.TrimSpace(input)) {
 		order, err := parseLine(line)
 		if err != nil {
 			return 0, 0, err
@@ -98,15 +97,15 @@ func runOrder2(board [][]int, o order) {
 
 var re = regexp.MustCompile(`(turn on|turn off|toggle) (\d+,\d+) through (\d+,\d+)`)
 
-func parseLine(line string) (order, error) {
+func parseLine(line []byte) (order, error) {
 
-	m := re.FindStringSubmatch(line)
+	m := re.FindSubmatch(line)
 	if len(m) != 4 {
 		return order{}, fmt.Errorf("can't parse line %s", line)
 	}
 
 	var a action
-	switch m[1] {
+	switch string(m[1]) {
 	case "turn on":
 		a = turnOn
 	case "turn off":
@@ -115,11 +114,11 @@ func parseLine(line string) (order, error) {
 		a = toggle
 	}
 
-	start, err := advent.PointFromString(m[2])
+	start, err := advent.PointFromBytes(m[2])
 	if err != nil {
 		return order{}, fmt.Errorf("can't parse point from line %s %v", line, err)
 	}
-	end, err := advent.PointFromString(m[3])
+	end, err := advent.PointFromBytes(m[3])
 	if err != nil {
 		return order{}, fmt.Errorf("can't parse point from line %s %v", line, err)
 	}

@@ -2,7 +2,6 @@ package day5
 
 import (
 	"bytes"
-	"strings"
 )
 
 type Day struct {
@@ -11,7 +10,7 @@ type Day struct {
 func (d *Day) Run(input []byte) (int, int, error) {
 	var s1, s2 int
 
-	for line := range strings.SplitSeq(string(bytes.TrimSpace(input)), "\n") {
+	for line := range bytes.Lines(bytes.TrimSpace(input)) {
 		if isNice1(line) {
 			s1++
 		}
@@ -23,8 +22,7 @@ func (d *Day) Run(input []byte) (int, int, error) {
 	return s1, s2, nil
 }
 
-func isNice1(s string) bool {
-	b := []byte(s)
+func isNice1(b []byte) bool {
 	vowels := []byte("aeiou")
 	numVowels := 0
 
@@ -33,7 +31,7 @@ func isNice1(s string) bool {
 	}
 
 	hasRepeat := false
-	for i := 0; i < len(s)-1; i++ {
+	for i := 0; i < len(b)-1; i++ {
 		twoChars := string(b[i : i+2])
 		switch twoChars {
 		case "ab", "cd", "pq", "xy":
@@ -52,13 +50,12 @@ func isNice1(s string) bool {
 	return false
 }
 
-func isNice2(s string) bool {
-	b := []byte(s)
+func isNice2(b []byte) bool {
 
 	pairIndexes := make(map[uint16]int)
 	hasSurroundingPair := false
 	hasDoublePairs := false
-	for i := 0; i < len(s)-1; i++ {
+	for i := 0; i < len(b)-1; i++ {
 		// build a two byte number from the current character and the next one
 		pair := uint16(b[i])<<8 | uint16(b[i+1])
 		if j, ok := pairIndexes[pair]; ok {
@@ -68,7 +65,7 @@ func isNice2(s string) bool {
 		} else {
 			pairIndexes[pair] = i
 		}
-		if i+2 < len(s) {
+		if i+2 < len(b) {
 			hasSurroundingPair = hasSurroundingPair || b[i] == b[i+2]
 		}
 		if hasDoublePairs && hasSurroundingPair {
