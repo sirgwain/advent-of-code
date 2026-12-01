@@ -57,6 +57,7 @@ import (
 	y2024d5 "github.com/sirgwain/advent-of-code/advent/2024/day5"
 	y2024d6 "github.com/sirgwain/advent-of-code/advent/2024/day6"
 	y2025d1 "github.com/sirgwain/advent-of-code/advent/2025/day1"
+	y2026d1 "github.com/sirgwain/advent-of-code/advent/2026/day1"
 	"strconv"
 )
 
@@ -297,6 +298,12 @@ func getRunner(year, day int) (dayRunner, error) {
 			impl := &y2025d1.Day{}
 			r = impl
 		}
+	case 2026:
+		switch day {
+		case 1:
+			impl := &y2026d1.Day{}
+			r = impl
+		}
 	}
 
 	if r == nil && rs == nil && rx == nil {
@@ -306,7 +313,7 @@ func getRunner(year, day int) (dayRunner, error) {
 }
 
 func getAllRunners() []dayRunner {
-	runners := make([]dayRunner, 0, 53)
+	runners := make([]dayRunner, 0, 54)
 	{
 		impl := &y2015d1.Day{}
 		var r runner
@@ -730,6 +737,14 @@ func getAllRunners() []dayRunner {
 		var rx runnerX
 		r = impl
 		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2025, day: 1})
+	}
+	{
+		impl := &y2026d1.Day{}
+		var r runner
+		var rs runnerS
+		var rx runnerX
+		r = impl
+		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2026, day: 1})
 	}
 	return runners
 }
