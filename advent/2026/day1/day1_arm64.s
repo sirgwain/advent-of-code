@@ -31,8 +31,9 @@
 #define j           R13
 #define count       R14 // current count
 #define pEnd        R15
-#define digit       R23 
-#define k10         R24 // constant 10 value for MADD itoa calls
+#define digit2      R22 
+#define digit3      R23 
+#define k10         R24 // constant 10 value for MADD atoi calls
 #define tmp         R16
 
 // Local arrays at hardware SP offsets, above the saved link register.
@@ -52,6 +53,7 @@ TEXT ·solve(SB), 0, $1032-40
     MOVD ZR, cn3
     MOVD $10, k10
 
+    // zero out the counts stack array
     ADD $COUNTS, RSP, pCounts
     MOVD pCounts, tmp
     MOVD $16, j // loop 1024/64 times to clean the whole array
@@ -67,28 +69,25 @@ clear:
     BNE clear
 
 loop:
-    CBZ n, part1 // compare-branch-zero if n is down to 0
+    CBZ n, part1 // compare-branch-zero if n is down to 0, we are done with the loop
 
-    MOVD ZR, num // set num == 0 for the loop
+    MOVD ZR, num // set num == 0 for each read
 
     // Read 3 bytes, one at a time, convert it to a number
-    MOVBU.P 1(ptr), b // b = *input++
-    SUB $'0', b, digit // digit = *input - '0'
-    MADD k10, digit, num, num  // num = num*10 + digit
-    MOVBU.P 1(ptr), b 
-    SUB $'0', b, digit 
-    MADD k10, digit, num, num  
-    MOVBU.P 1(ptr), b 
-    SUB $'0', b, digit 
-    MADD k10, digit, num, num  
-
+    MOVBU (ptr), num // num = input[0]
+    MOVBU 1(ptr), digit2 // digit2 = input[1]
+    MOVBU 2(ptr), digit3 // digit3 = input[2]
+    MADD k10, digit2, num, num // num = 10*num + digit2
+    MADD k10, digit3, num, num // num = 10*num + digit3
+    SUB $5328, num, num // num -= 111 - '0'
+    
+    ADD $4, ptr // input = input[4:]
     SUB $4, n, n // n-=4 (skip the newline) 
-    MOVBU.P 1(ptr), b 
     
     // increment the count in the stack array
     MOVBU (pCounts)(num), count
     ADD $1, count, count
-    MOVB count, (pCounts)(num) // *tmp = *tmp++
+    MOVB count, (pCounts)(num) // *pCounts = *pCounts++
 
 checkCount1:
     CMP count, cn1

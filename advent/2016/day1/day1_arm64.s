@@ -36,7 +36,7 @@
 #define mask        R21
 #define j           R22
 #define k1          R23 // constant 1 for bit shifting
-#define k10         R24 // constant 10 value for MADD itoa calls
+#define k10         R24 // constant 10 value for MADD atoi calls
 #define tmp         R16
 
 // helper to ABS(reg) to set the reg to its absolute value
