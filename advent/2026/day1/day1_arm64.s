@@ -16,7 +16,7 @@
 // note R16,R17 are scratch that could be blown away by CALLs
 // R18, R27+ are reserved
 #define ptr         R0  // input pointer
-#define n           R1  // remaining input bytes to parse
+#define n           R1  // num elements count for counting down while looping
 #define b           R2  // current byte from input
 #define s1r         R3  // s1 accumulator
 #define s2r         R4  // s2 accumulator
@@ -30,7 +30,6 @@
 #define pCounts     R12 
 #define j           R13
 #define count       R14 // current count
-#define pEnd        R15
 #define digit2      R22 
 #define digit3      R23 
 #define k10         R24 // constant 10 value for MADD atoi calls
@@ -119,7 +118,7 @@ part1:
     MUL n3, s1r, s1r // s1 = n1 * n2 * n3
 
     // setup part 2
-    ADD $1024, pCounts, pEnd
+    MOVD $1024, n
     MOVD ZR, n1
     MOVD ZR, n2
     MOVD ZR, n3
@@ -130,8 +129,9 @@ part1:
 
 loop2:
     // loop over all counts until the end
-    CMP pCounts, pEnd
-    BEQ part2
+    CBZ n, part2
+    SUB $1, n, n // n--
+
     MOVBU.P 1(pCounts), count // count = *pCounts++
     ADD $1, num, num // num++
     CMP ZR, count
