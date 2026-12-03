@@ -39,42 +39,42 @@ func (d *Day) Run(input []byte) (int, int, error) {
 		cur = next
 	}
 
+	// start at read, aim for as far away as possible
 	cur = 0
-	for range input {
-		// find the optimimum next path
-		// if we are at y (2) we want another y to travel 6
-		// or o (1) to travel 5, or r(0) to travel 4, or v(5) to travel 3, etc
-		// for y=2, loop through 2, 1, 0, -1, -2, -3
-		for i := cur; i >= cur-6; i-- {
-			// check our counts to see if we have a remaining
-			// color for this optimal distance
-			n := i
-			if n < 0 {
-				n = 6 + n
-			}
-			if counts[n] > 0 {
-				// we have this color left, use it
-				s2 += dist(cur, n)
-
-				if advent.Viz.Enabled {
-					fmt.Printf("cur: %d, next: %d, s2: %d\n", cur, n, s2)
-				}
-
-				counts[n]--
-				cur = n
-				break
-			}
+	for {
+		next := nextFarthest(cur, counts)
+		if next == -1 {
+			break
 		}
+		if cur != next {
+			s2 += dist(cur, next)
+			counts[next]--
+		} else {
+			s2 += counts[cur] * 6
+			counts[cur] = 0
+		}
+		cur = next
 	}
 
 	return s1, s2, nil
 }
 
+// dist calculates the wrapped distance between the current and next color
 func dist(cur, next int) int {
 	if cur >= next {
 		return 6 - (cur - next)
 	} else {
 		return next - cur
 	}
+}
 
+// next farthest finds the next farthest color that still has counts left
+func nextFarthest(cur int, counts [6]int) int {
+	for i := 6; i >= 0; i-- {
+		next := (cur + i) % 6
+		if counts[next] > 0 {
+			return next
+		}
+	}
+	return -1
 }

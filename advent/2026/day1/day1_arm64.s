@@ -86,7 +86,7 @@ loop:
     // increment the count in the stack array
     MOVBU (pCounts)(num), count
     ADD $1, count, count
-    MOVB count, (pCounts)(num) // *pCounts = *pCounts++
+    MOVB count, (pCounts)(num) // pCounts[num] = pCounts[num]++
 
 checkCount1:
     CMP count, cn1
