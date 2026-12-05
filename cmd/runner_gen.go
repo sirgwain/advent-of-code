@@ -60,7 +60,9 @@ import (
 	y2024d6 "github.com/sirgwain/advent-of-code/advent/2024/day6"
 	y2025d1 "github.com/sirgwain/advent-of-code/advent/2025/day1"
 	y2026d1 "github.com/sirgwain/advent-of-code/advent/2026/day1"
+	y2026d2 "github.com/sirgwain/advent-of-code/advent/2026/day2"
 	y2026d3 "github.com/sirgwain/advent-of-code/advent/2026/day3"
+	y2026d4 "github.com/sirgwain/advent-of-code/advent/2026/day4"
 	"strconv"
 )
 
@@ -315,8 +317,14 @@ func getRunner(year, day int) (dayRunner, error) {
 		case 1:
 			impl := &y2026d1.Day{}
 			r = impl
+		case 2:
+			impl := &y2026d2.Day{}
+			r = impl
 		case 3:
 			impl := &y2026d3.Day{}
+			r = impl
+		case 4:
+			impl := &y2026d4.Day{}
 			r = impl
 		}
 	}
@@ -328,7 +336,7 @@ func getRunner(year, day int) (dayRunner, error) {
 }
 
 func getAllRunners() []dayRunner {
-	runners := make([]dayRunner, 0, 57)
+	runners := make([]dayRunner, 0, 59)
 	{
 		impl := &y2015d1.Day{}
 		var r runner
@@ -778,12 +786,28 @@ func getAllRunners() []dayRunner {
 		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2026, day: 1})
 	}
 	{
+		impl := &y2026d2.Day{}
+		var r runner
+		var rs runnerS
+		var rx runnerX
+		r = impl
+		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2026, day: 2})
+	}
+	{
 		impl := &y2026d3.Day{}
 		var r runner
 		var rs runnerS
 		var rx runnerX
 		r = impl
 		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2026, day: 3})
+	}
+	{
+		impl := &y2026d4.Day{}
+		var r runner
+		var rs runnerS
+		var rx runnerX
+		r = impl
+		runners = append(runners, dayRunner{r: r, rs: rs, rx: rx, year: 2026, day: 4})
 	}
 	return runners
 }
