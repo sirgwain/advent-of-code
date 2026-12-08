@@ -3,8 +3,6 @@ package day4
 import (
 	"fmt"
 	"testing"
-
-	"github.com/sirgwain/advent-of-code/advent"
 )
 
 func TestDay_Run(t *testing.T) {
@@ -23,7 +21,6 @@ func TestDay_Run(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// advent.Viz.Enabled = true
 			d := &Day{}
 			gots1, gots2, _ := d.Run([]byte(tt.name))
 			if gots1 != tt.wants1 {
@@ -77,7 +74,6 @@ func Test_checkPattern(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			advent.Viz.Enabled = true
 			got := checkPattern([]byte(tt.pattern), []byte(tt.line))
 			if got != tt.want {
 				t.Errorf("checkRepeat() = %v, want %v", got, tt.want)

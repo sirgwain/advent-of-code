@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/sirgwain/advent-of-code/advent"
 )
 
 func TestDay_Run(t *testing.T) {
@@ -120,7 +118,6 @@ func TestDay_Run(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			advent.Viz.Enabled = true
 			d := &Day{}
 			var board [][]byte
 			for l := range strings.Lines(strings.TrimSpace(tt.board)) {
